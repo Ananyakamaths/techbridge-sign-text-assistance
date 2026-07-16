@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TechBridge — Inclusive Sign & Text Assistance Platform</title>
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- MediaPipe Hand Tracking CDNs -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <!-- Premium Header -->
+  <header>
+    <div class="logo-section">
+      <h1>TECHBRIDGE</h1>
+      <span>ISL v2.5</span>
+    </div>
+
+    <!-- Main Navigation Tabs -->
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchTab('translate-workspace')">
+        🌐 2-Way Translate
+      </button>
+      <button class="tab-btn" onclick="switchTab('dictionary-drawer')">
+        📖 ISL Dictionary
+      </button>
+      <button class="tab-btn" onclick="switchTab('training-console')">
+        🎯 Custom Trainer
+      </button>
+      <button class="tab-btn" onclick="switchTab('logs-tab')">
+        📊 Session History
+      </button>
+    </div>
+
+    <!-- Status Badges -->
+    <div class="status-indicators">
+      <div class="status-badge">
+        <span class="dot" id="camera-status-dot"></span>
+        <span id="camera-status-text">Camera Off</span>
+      </div>
+      <div class="status-badge">
+        <span class="dot active" id="speech-status-dot"></span>
+        <span>Voice Assistant</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Split Screen Workspace -->
+  <div class="app-container">
+    
+    <!-- LEFT PANEL: Visual Feed & Sentence Builder -->
+    <div class="visual-workspace">
+      
+      <!-- Video / Canvas Card -->
+      <div class="card-panel visual-feed-card">
+        <div class="panel-header">
+          <div class="panel-title">📸 Hand Tracking Frame</div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn" onclick="triggerImageUpload()">📁 Load Image</button>
+            <button class="btn" onclick="toggleCamera()">📹 Toggle Camera</button>
+            <input type="file" id="image-upload-input" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+          </div>
+        </div>
+
+        <div class="camera-container">
+          <div class="mode-banner" id="active-mode-banner">Sign to Text</div>
+          
+          <!-- Webcam source -->
+          <video id="webcam-video" autoplay playsinline></video>
+
+          <!-- Static Image source for file picks -->
+          <img id="uploaded-image-preview" style="display:none; width:100%; height:100%; object-fit:contain; background:#111;">
+          
+          <!-- Tracking Overlay skeleton canvas -->
+          <canvas id="overlay-canvas"></canvas>
+
+          <!-- No Hand Placeholder Overlay -->
+          <div class="no-hand-warning" id="no-hand-overlay">
+            <h3>No Hand Tracked</h3>
+            <p>Place your hand in front of the camera to translate</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sentence Accumulator Card -->
+      <div class="card-panel sentence-panel">
+        <div class="sentence-label">Accumulated Sentence</div>
+        <div class="sentence-output" id="sentence-text">--</div>
+        <div class="sentence-controls">
+          <button class="btn primary" onclick="speakSentence()">🔊 Speak Sentence</button>
+          <button class="btn" onclick="undoLastWord()">↩️ Undo</button>
+          <button class="btn" onclick="clearSentence()">❌ Clear</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT PANEL: Contextual Tab Contents -->
+    <div class="control-workspace card-panel">
+      
+      <!-- TAB 1: 2-Way Workspace (Translate Console) -->
+      <div class="tab-content active" id="translate-workspace">
+        <div class="panel-header">
+          <div class="panel-title">🔄 2-Way Sign & Text Translator</div>
+        </div>
+        
+        <div class="dashboard-grid" style="padding: 20px; flex: 1;">
+          
+          <!-- Visual Gesture Output Box -->
+          <div class="card-panel gesture-result-card">
+            <div class="result-header">Detected Hand Sign</div>
+            <div class="result-word">
+              <span id="detected-gesture-label">--</span>
+              <span id="detected-gesture-emoji" style="font-size: 36px;"></span>
+            </div>
+            <div class="result-meta">
+              Category: <span id="detected-gesture-category" style="color: var(--accent-secondary);">--</span>
+            </div>
+            <div class="confidence-container">
+              <div class="confidence-label">
+                <span>Confidence Match</span>
+                <span id="detected-gesture-conf">0%</span>
+              </div>
+              <div class="confidence-bar-bg">
+                <div class="confidence-bar-fill" id="detected-gesture-conf-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Text-to-Sign Visualizer Console -->
+          <div class="card-panel text-to-sign-card">
+            <div class="result-header">Text / Voice to Sign (Translation)</div>
+            
+            <div class="input-group">
+              <input type="text" class="text-input" id="translate-text-input" placeholder="Type sentence (e.g. HELLO MY FRIEND WATER)...">
+              <button class="btn primary" onclick="translateTextToSigns()">🎬 Translate</button>
+              <button class="btn secondary" onclick="listenToVoiceInput()">🎤 Speak</button>
+            </div>
+
+            <!-- Sign Animation Player -->
+            <div class="sign-player">
+              <div class="mode-banner" style="top: 10px; left: 10px;">Sign Player</div>
+              <canvas id="sign-canvas" width="220" height="220"></canvas>
+              <div class="sign-player-title" id="player-sign-title">--</div>
+              <div class="sign-player-desc" id="player-sign-desc">Press Translate to play sign sequence.</div>
+              
+              <div class="sign-player-nav">
+                <button class="btn" onclick="prevPlaySign()">◀️</button>
+                <span class="seq-indicator" id="player-seq-num">0/0</span>
+                <button class="btn" onclick="nextPlaySign()">▶️</button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 2: Dictionary Drawer -->
+      <div class="tab-content" id="dictionary-drawer">
+        <div class="dict-search-bar">
+          <input type="text" class="text-input" id="dict-search-input" onkeyup="filterDictionary()" placeholder="Search sign vocabulary...">
+          <div class="dict-filters">
+            <span class="filter-chip active" onclick="filterCategory('all', this)">All</span>
+            <span class="filter-chip" onclick="filterCategory('alphabet', this)">Alphabet</span>
+            <span class="filter-chip" onclick="filterCategory('number', this)">Numbers</span>
+            <span class="filter-chip" onclick="filterCategory('greetings', this)">Greetings</span>
+            <span class="filter-chip" onclick="filterCategory('family', this)">Family</span>
+            <span class="filter-chip" onclick="filterCategory('actions', this)">Actions</span>
+            <span class="filter-chip" onclick="filterCategory('emergency', this)">Emergency</span>
+          </div>
+        </div>
+
+        <div class="dict-grid" id="dictionary-grid-container">
+          <!-- Filled dynamically by app.js -->
+        </div>
+      </div>
+
+      <!-- TAB 3: Training Console -->
+      <div class="tab-content" id="training-console">
+        <div class="panel-header">
+          <div class="panel-title">🎯 Train a Custom Sign</div>
+        </div>
+
+        <div class="train-panel">
+          <div class="input-group" style="flex-direction: column; gap: 6px;">
+            <label style="font-size: 13px; color: var(--text-secondary); font-weight: 500;">Enter New Sign Label:</label>
+            <input type="text" class="text-input" id="train-label-input" placeholder="e.g. HELP, WATER, Hello...">
+          </div>
+
+          <div class="recorder-box">
+            <h4 style="font-size: 15px; font-weight: 600;">Landmark Capture</h4>
+            <p style="font-size: 12px; color: var(--text-secondary); max-width: 90%;">Type a label, hold your hand in front of the camera, and trigger the recorder to record 40 landmark frames.</p>
+            
+            <div class="record-circle" id="record-trigger-btn" onclick="startRecordingCustomSign()"></div>
+            
+            <div class="progress-ring" id="capture-progress">0 / 40 Frames</div>
+          </div>
+
+          <div class="card-panel" style="padding: 15px; border-style: solid; background: rgba(0,0,0,0.15);">
+            <h4 style="font-size: 13px; font-weight: 600; color: var(--gold); margin-bottom: 8px;">Trained Local Memory:</h4>
+            <div style="font-size: 12px; color: var(--text-secondary); max-height: 120px; overflow-y: auto;" id="trained-classes-list">
+              No custom signs recorded yet.
+            </div>
+            <button class="btn" style="width: 100%; margin-top: 10px;" onclick="clearCustomSigns()">🧹 Clear Memory</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: Session History Logs -->
+      <div class="tab-content" id="logs-tab">
+        <div class="panel-header">
+          <div class="panel-title">📊 Session History Logs</div>
+          <button class="btn" onclick="exportHistoryLogs()">📥 Export CSV</button>
+        </div>
+
+        <div class="history-table-container">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Gesture</th>
+                <th>Source</th>
+                <th>Match</th>
+              </tr>
+            </thead>
+            <tbody id="history-logs-tbody">
+              <!-- Logged rows injected dynamically by app.js -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Include Dictionary Data -->
+  <script src="dictionary.js"></script>
+  <!-- Main Script -->
+  <script src="app.js"></script>
+</body>
+</html>

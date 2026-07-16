@@ -1,0 +1,19 @@
+# Python temporary files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Project-specific logs and local caches
+session_logs/
+training_data/landmarks.csv
+.vscode/
+.idea/

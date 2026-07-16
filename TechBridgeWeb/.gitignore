@@ -1,0 +1,6 @@
+# Local storage files or caches
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
